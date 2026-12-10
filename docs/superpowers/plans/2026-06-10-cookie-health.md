@@ -1,5 +1,7 @@
 # Cookie 测活（健康检测）实施计划
 
+> **2026-12-10 实测更新**：本文档是 2026-06 的实施计划，其中"游客身份收不到礼物"的前提**已不成立**——实测游客 `ttwid` 连接可正常采集弹幕与礼物。Cookie 失活的实际影响为多房间负载分摊与连接稳定性下降。计划内容作为历史记录保留，不代表当前行为。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 系统能自动发现抖音 Cookie 失活（礼物数据静默缺失的根因），在前端醒目提示并写入系统事件。

@@ -103,7 +103,7 @@ def setup_logger():
     配置全局日志器
     """
     # 确保日志目录存在
-    log_dir = Path(config.BASE_DIR) / 'logs'
+    log_dir = Path(config.LOG_DIR)
     log_dir.mkdir(exist_ok=True)
 
     # 控制台输出（WARNING 及以上，通过 rich Console 路由）

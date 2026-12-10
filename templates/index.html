@@ -54,7 +54,7 @@
             <!-- Cookie 失活提醒横幅 -->
             <div v-if="cookieHealth.status === 'dead'" v-cloak
                  class="bg-red-600 text-white text-sm font-medium px-4 py-3 rounded-xl shadow flex items-center justify-between">
-                <span>⚠️ 抖音 Cookie 已失活，礼物数据可能缺失，请及时更新凭证</span>
+                <span>⚠️ 抖音 Cookie 已失活，已回退为游客连接，多房间负载分摊与连接稳定性下降，请及时更新凭证</span>
                 <button type="button" @click="openCookieModal" class="underline font-bold ml-4 flex-shrink-0">立即更新</button>
             </div>
 
@@ -141,7 +141,7 @@
                             <span class="hub-onboarding-step-num" v-text="onboardingStepsStatus.cookieDone ? '✓' : '1'"></span>
                             <div>
                                 <div class="hub-onboarding-step-title">配置抖音 Cookie（推荐）</div>
-                                <div class="hub-onboarding-step-desc">游客身份可能收不到礼物推送；支持配置多账号 Cookie 池自动轮询与测活防掉线。</div>
+                                <div class="hub-onboarding-step-desc">不配置也能采集弹幕与礼物；配置多账号 Cookie 池可分摊负载并自动轮询与测活防掉线。</div>
                             </div>
                         </div>
                         <div class="hub-onboarding-step-foot">
@@ -706,7 +706,7 @@
                             <span class="text-xs text-gray-500">凭证仅展示脱敏摘要，不回显完整明文</span>
                         </div>
                         <div v-if="cookiePool.entries.length === 0" class="text-sm text-gray-500 py-4 text-center">
-                            当前 Cookie 池为空，请在下方添加至少一个已登录抖音账号的 Cookie。
+                            当前 Cookie 池为空。不添加也能以游客身份采集弹幕与礼物；添加登录 Cookie 可分摊多房间负载并提升连接稳定性。
                         </div>
                         <div v-else class="cookie-entry-list">
                             <article

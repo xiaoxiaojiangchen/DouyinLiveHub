@@ -108,3 +108,8 @@ data/.secret_key
 data/cookie_pool.json
 core
 core.*
+# WorkBuddy local memory (not part of the project)
+.workbuddy/
+
+# Local deployment notes (machine-specific paths, monitored room IDs)
+PROJECT.md

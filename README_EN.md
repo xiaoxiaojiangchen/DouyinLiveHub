@@ -14,8 +14,8 @@
 Built with Python, Flask, Socket.IO, Protobuf, and MySQL 8 via Docker Compose for personal study and technical research.
 
 <p>
-  <a href="https://github.com/lln556/DouyinLiveHub/releases"><img src="https://img.shields.io/github/v/release/lln556/DouyinLiveHub?style=flat-square&color=F43F5E&label=Release" alt="Release" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/lln556/DouyinLiveHub?style=flat-square&color=334155&label=License" alt="License" /></a>
+  <a href="https://github.com/xiaoxiaojiangchen/DouyinLiveHub/releases"><img src="https://img.shields.io/github/v/release/xiaoxiaojiangchen/DouyinLiveHub?style=flat-square&color=F43F5E&label=Release" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/xiaoxiaojiangchen/DouyinLiveHub?style=flat-square&color=334155&label=License" alt="License" /></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="https://flask.palletsprojects.com/"><img src="https://img.shields.io/badge/Flask-3.0%2B-0F172A?style=flat-square&logo=flask&logoColor=white" alt="Flask 3.0+" /></a>
   <a href="https://docs.docker.com/compose/"><img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose" /></a>
@@ -172,7 +172,7 @@ DouyinLiveHub builds on [saermart/DouyinLiveWebFetcher](https://github.com/saerm
 > Edit `.env` to replace the placeholder `SECRET_KEY`, login credentials, and MySQL passwords before starting Compose. `docker-compose.yml` publishes port `7654` on all host interfaces by default.
 
 ```bash
-git clone https://github.com/lln556/DouyinLiveHub.git
+git clone https://github.com/xiaoxiaojiangchen/DouyinLiveHub.git
 cd DouyinLiveHub
 cp .env.example .env
 # Edit .env to set SECRET_KEY, AUTH_USERNAME, AUTH_PASSWORD, and MySQL passwords
@@ -182,7 +182,7 @@ docker compose up -d --build
 Open `http://localhost:7654` once both containers are healthy. If login credentials are set, the app redirects to `/login`.
 
 > [!TIP]
-> Starting in May 2026, guest connections may not receive gift payloads. Add a browser Cookie under **Cookie settings** in the web console, or configure the multi-cookie pool when monitoring multiple rooms.
+> Without a login Cookie the crawler connects as a guest via `ttwid`, which **has been verified to capture chat and gift data normally** — no account login required. Login Cookies are mainly for spreading load across rooms and improving connection stability; use the built-in multi-cookie pool (`round_robin` / `least_loaded` / `failover`) when monitoring several rooms.
 
 <details>
 <summary>View minimum .env variables (full reference in .env.example)</summary>
@@ -194,7 +194,7 @@ AUTH_USERNAME=admin
 AUTH_PASSWORD=replace-with-a-strong-password
 MYSQL_ROOT_PASSWORD=replace-with-root-password
 MYSQL_PASSWORD=replace-with-db-password
-# Optional. Configure if gift events stop arriving, or manage cookies in the web console.
+# Optional. Gifts are captured with the guest ttwid as well; configure for multi-room load balancing or if gifts stop arriving.
 DOUYIN_COOKIE=
 ```
 
@@ -208,7 +208,7 @@ See [`.env.example`](.env.example) for the full configuration reference.
 Ensure you have Python 3.11+, `uv`, and a reachable MySQL 8 database, then update `DATABASE_URL`, `SECRET_KEY`, and login credentials in `.env`.
 
 ```bash
-git clone https://github.com/lln556/DouyinLiveHub.git
+git clone https://github.com/xiaoxiaojiangchen/DouyinLiveHub.git
 cd DouyinLiveHub
 cp .env.example .env
 # Update DATABASE_URL, SECRET_KEY, and login credentials in .env
@@ -259,7 +259,11 @@ uv run pytest --collect-only -q tests/
 <details>
 <summary>Why do chat messages arrive while gift events are missing?</summary>
 
-Starting in May 2026, guest connections may not receive gift payloads. Log in at `https://live.douyin.com/`, copy the Cookie header from your browser developer tools, and add it in the web console Cookie settings. Use the multi-cookie pool if you monitor several rooms concurrently.
+The crawler connects as a guest via `ttwid` by default, and **chat and gift data have been verified to arrive without any login Cookie**. If gifts really are missing while chat works, check in this order:
+
+1. Confirm the room is actually live and viewers are sending gifts — quiet rooms may legitimately receive nothing for a long time, and `COOKIE_HEALTH_GIFT_SILENCE` (1800s by default) flags this as suspect;
+2. The platform may throttle guest connections: log in at `https://live.douyin.com/`, copy the Cookie header from your browser developer tools, add it in the web console Cookie settings and retry;
+3. When monitoring several rooms concurrently, configure multiple credentials in the cookie pool with rotation and automatic failover.
 
 </details>
 
@@ -303,8 +307,21 @@ If any part of this repository infringes your rights, open an issue to contact t
 
 ## Credits and license
 
-- Built on [saermart/DouyinLiveWebFetcher](https://github.com/saermart/DouyinLiveWebFetcher) under the [GNU Affero General Public License v3.0](LICENSE).
+- This repository is a fork of [lln556/DouyinLiveHub](https://github.com/lln556/DouyinLiveHub) with local modifications listed below.
+- Upstream is built on [saermart/DouyinLiveWebFetcher](https://github.com/saermart/DouyinLiveWebFetcher) under the [GNU Affero General Public License v3.0](LICENSE).
 - The embedded gift ID catalog references the MIT-licensed `opedium/Barra` seed data and public gift catalog structure.
+
+### Changes in this fork
+
+Main differences from upstream `lln556/DouyinLiveHub`:
+
+1. Added storage path settings `STORAGE_DIR` / `DATA_DIR` / `LOG_DIR` (`config.py`, `utils/logger.py`), with automatic migration of `.secret_key` and `cookie_pool.json` when paths change.
+2. Added a Windows one-click launcher `start.bat` (MySQL service check → virtualenv → port check → start app) and `scripts/open_when_ready.ps1` (opens the browser once the health check passes).
+3. Documentation fix: verified that **guest `ttwid` connections collect both danmaku and gifts without a login cookie**; updated README, `.env.example`, `config.py`, `static/js/index.js`, `templates/index.html`, and annotated two historical docs under `docs/superpowers/`.
+4. `.gitignore` now excludes `.workbuddy/` (local session memory) and `PROJECT.md` (local deployment notes).
+
+> [!NOTE]
+> This fork is kept as a personal study record and **is not maintained for support**. Please open issues and pull requests against the upstream repository.
 
 <div align="center">
   <br />

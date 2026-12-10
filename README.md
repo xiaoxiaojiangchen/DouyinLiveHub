@@ -14,8 +14,8 @@
 基于 Python、Flask、Socket.IO、Protobuf 与 MySQL 8，通过 Docker Compose 启动，将多直播间的公开弹幕、礼物、点赞与场次数据持久化到本地并在 Web 端实时回溯分析。
 
 <p>
-  <a href="https://github.com/lln556/DouyinLiveHub/releases"><img src="https://img.shields.io/github/v/release/lln556/DouyinLiveHub?style=flat-square&color=F43F5E&label=Release" alt="Release" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/lln556/DouyinLiveHub?style=flat-square&color=334155&label=License" alt="License" /></a>
+  <a href="https://github.com/xiaoxiaojiangchen/DouyinLiveHub/releases"><img src="https://img.shields.io/github/v/release/xiaoxiaojiangchen/DouyinLiveHub?style=flat-square&color=F43F5E&label=Release" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/xiaoxiaojiangchen/DouyinLiveHub?style=flat-square&color=334155&label=License" alt="License" /></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="https://flask.palletsprojects.com/"><img src="https://img.shields.io/badge/Flask-3.0%2B-0F172A?style=flat-square&logo=flask&logoColor=white" alt="Flask 3.0+" /></a>
   <a href="https://docs.docker.com/compose/"><img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose" /></a>
@@ -172,7 +172,7 @@ flowchart LR
 > 执行 `docker compose up` 前请务必编辑 `.env`，替换默认占位凭据（`SECRET_KEY`、`AUTH_USERNAME`、`AUTH_PASSWORD` 与 MySQL 密码）。默认 `docker-compose.yml` 会将应用端口 `7654` 暴露到宿主机全部网卡。
 
 ```bash
-git clone https://github.com/lln556/DouyinLiveHub.git
+git clone https://github.com/xiaoxiaojiangchen/DouyinLiveHub.git
 cd DouyinLiveHub
 cp .env.example .env
 # 编辑 .env，先替换 SECRET_KEY、登录账号密码与数据库密码
@@ -182,7 +182,7 @@ docker compose up -d --build
 容器健康启动后打开 `http://localhost:7654`。配置登录账号与密码后，首次访问会自动跳转至 `/login`。
 
 > [!TIP]
-> 自 2026 年 5 月起，游客身份连接直播间可能不会下发礼物消息。如需完整记录礼物，可在 Web 控制台顶部 **Cookie 设置** 中填入浏览器 Cookie，多房间场景建议使用内置多 Cookie 池。
+> 未配置登录 Cookie 时，采集器以游客 `ttwid` 连接，**实测可正常采集弹幕与礼物数据**，无需登录账号。登录 Cookie 主要用于多房间分摊负载与提升连接稳定性；多房间场景建议使用内置多 Cookie 池（`round_robin` / `least_loaded` / `failover`）。
 
 <details>
 <summary>展开查看最小 .env 关键项（完整配置见 .env.example）</summary>
@@ -194,7 +194,7 @@ AUTH_USERNAME=admin
 AUTH_PASSWORD=replace-with-a-strong-password
 MYSQL_ROOT_PASSWORD=replace-with-root-password
 MYSQL_PASSWORD=replace-with-db-password
-# 可选，收不到礼物推送时再配置，也可在 Web 控制台的 Cookie 池界面动态添加
+# 可选。不填也能采集礼物（游客 ttwid）；多房间分摊负载或礼物缺失时再配置
 DOUYIN_COOKIE=
 ```
 
@@ -208,7 +208,7 @@ DOUYIN_COOKIE=
 本地运行前，请先准备好 Python 3.11 及以上版本、`uv` 包管理器和可访问的 MySQL 8 实例，并修改 `.env` 中的 `DATABASE_URL`、`SECRET_KEY` 与登录凭据。
 
 ```bash
-git clone https://github.com/lln556/DouyinLiveHub.git
+git clone https://github.com/xiaoxiaojiangchen/DouyinLiveHub.git
 cd DouyinLiveHub
 cp .env.example .env
 # 修改 .env 中的 DATABASE_URL、SECRET_KEY 与登录凭据
@@ -259,7 +259,11 @@ uv run pytest --collect-only -q tests/
 <details>
 <summary>为什么能收到弹幕，但收不到礼物推送？</summary>
 
-自 2026 年 5 月起，游客身份连接直播间可能不会下发礼物消息。登录 `https://live.douyin.com/` 获取浏览器请求头中的 Cookie，通过 Web 控制台顶部的 Cookie 设置填入即可。如果同时监控多个房间，建议在 Cookie 池中配置多条凭据并启用轮换与自动故障转移。
+默认以游客 `ttwid` 连接，**实测无需登录 Cookie 即可正常采集弹幕与礼物**。若确实出现只有弹幕没有礼物的情况，按以下顺序排查：
+
+1. 确认该房间正在直播且确实有观众送礼——冷门房间长时间无礼物属正常现象，`COOKIE_HEALTH_GIFT_SILENCE`（默认 1800 秒）会把这类情况标记为可疑；
+2. 平台可能对游客连接限流，登录 `https://live.douyin.com/` 获取浏览器请求头中的 Cookie，通过 Web 控制台顶部的 Cookie 设置填入后重试；
+3. 同时监控多个房间时，建议在 Cookie 池中配置多条凭据并启用轮换与自动故障转移。
 
 </details>
 
@@ -303,8 +307,21 @@ uv run pytest --collect-only -q tests/
 
 ## 致谢与许可
 
-- 本项目基于 [saermart/DouyinLiveWebFetcher](https://github.com/saermart/DouyinLiveWebFetcher) 二次开发，采用 [GNU Affero General Public License v3.0](LICENSE) 开源许可。
+- 本仓库是 [lln556/DouyinLiveHub](https://github.com/lln556/DouyinLiveHub) 的二次开发分支（fork），在上游基础上做了若干本机化改动，详见下方「本分支改动」。
+- 上游项目基于 [saermart/DouyinLiveWebFetcher](https://github.com/saermart/DouyinLiveWebFetcher) 二次开发，整体采用 [GNU Affero General Public License v3.0](LICENSE) 开源许可。
 - 内置官方礼物 ID 注册表种子参考了 MIT 许可的 `opedium/Barra` 项目与公开礼物列表结构。
+
+### 本分支改动
+
+相对上游 `lln556/DouyinLiveHub` 的主要改动：
+
+1. 新增存储路径配置 `STORAGE_DIR` / `DATA_DIR` / `LOG_DIR`（`config.py`、`utils/logger.py`），切换路径时自动迁移 `.secret_key` 与 `cookie_pool.json`。
+2. 新增 Windows 一键启动脚本 `start.bat`（MySQL 服务检查 → 虚拟环境 → 端口检查 → 启动应用）与 `scripts/open_when_ready.ps1`（健康检查通过后自动打开浏览器）。
+3. 文案修正：实测**未配置登录 Cookie 时（游客 `ttwid`）可正常采集弹幕与礼物**，据此更新 README、`.env.example`、`config.py`、`static/js/index.js`、`templates/index.html`，并在 `docs/superpowers/` 两份历史文档加注记。
+4. `.gitignore` 忽略 `.workbuddy/`（本地会话记忆）与 `PROJECT.md`（本机部署状态记录）。
+
+> [!NOTE]
+> 本仓库仅作个人学习研究用途的二次开发记录，**不提供技术支持**，Issue 与 PR 请提交至上游仓库。
 
 <div align="center">
   <br />

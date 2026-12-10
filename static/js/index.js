@@ -50,8 +50,8 @@ const app = new Vue({
             {
                 id: 'cookie',
                 selector: '[data-tour-step="cookie"]',
-                title: '第二步：配置抖音 Cookie（接收礼物必备）',
-                description: '抖音游客身份可能无法接收礼物推送。点击这里可配置登录态 Cookie，并支持添加多账号组成 Cookie 池，自动轮询、测活与失活切换。',
+                title: '第二步：配置抖音 Cookie（可选）',
+                description: '不配置也能采集弹幕与礼物（使用游客 ttwid）。配置登录态 Cookie 可分摊多房间负载、提升连接稳定性，并支持添加多账号组成 Cookie 池，自动轮询、测活与失活切换。',
                 tip: '提示：从已登录 live.douyin.com 的浏览器复制完整 Cookie 粘贴即可，系统会即时测活。',
                 actionLabel: '配置 Cookie',
                 action: 'cookie'

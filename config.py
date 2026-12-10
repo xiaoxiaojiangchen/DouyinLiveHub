@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import secrets
+import shutil
 import sys
 from pathlib import Path
 from dotenv import dotenv_values, load_dotenv
@@ -17,6 +18,39 @@ BASE_DIR = Path(__file__).resolve().parent
 # 环境变量仍优先用于普通配置，Cookie 在下方单独读取持久化值。
 load_dotenv(BASE_DIR / '.env')
 logger = logging.getLogger(__name__)
+
+# 存储路径（可自定义）
+#   STORAGE_DIR  统一指定运行时文件根目录（默认项目目录）
+#   DATA_DIR     运行时数据：cookie_pool.json、.secret_key（默认 STORAGE_DIR/data）
+#   LOG_DIR      日志目录（默认 STORAGE_DIR/logs）
+# 项目自带的代码资源（data/emoji_img、fansclub_img、level_img）始终跟随 BASE_DIR，不受此配置影响。
+STORAGE_DIR = Path(os.getenv('STORAGE_DIR', str(BASE_DIR))).expanduser().resolve()
+DATA_DIR = Path(os.getenv('DATA_DIR', str(STORAGE_DIR / 'data'))).expanduser().resolve()
+LOG_DIR = Path(os.getenv('LOG_DIR', str(STORAGE_DIR / 'logs'))).expanduser().resolve()
+
+
+def _migrate_runtime_file(filename: str) -> None:
+    """首次切换存储路径时，把旧目录里的运行时文件复制到新目录，避免丢失 Cookie 池与密钥。"""
+    legacy = BASE_DIR / 'data' / filename
+    target = DATA_DIR / filename
+    try:
+        if legacy.is_file() and not target.exists() and legacy.resolve() != target.resolve():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(legacy, target)
+            logger.info('已将 %s 迁移到 %s', legacy, target)
+    except OSError as exc:
+        logger.warning('迁移 %s 失败：%s', legacy, exc)
+
+
+try:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+except OSError as exc:
+    logger.error('创建存储目录失败：%s', exc)
+    raise
+
+_migrate_runtime_file('.secret_key')
+_migrate_runtime_file('cookie_pool.json')
 
 
 SPECIAL_GIFT_DIAMOND_OVERRIDES = {
@@ -83,7 +117,7 @@ def _get_bool_env(name: str, default: bool) -> bool:
 
 
 GIFT_PACKET_SAMPLING_ENABLED = _get_bool_env('GIFT_PACKET_SAMPLING_ENABLED', True)
-GIFT_PACKET_SAMPLE_FILE = os.getenv('GIFT_PACKET_SAMPLE_FILE', str(BASE_DIR / 'logs' / 'gift_packet_samples.jsonl'))
+GIFT_PACKET_SAMPLE_FILE = os.getenv('GIFT_PACKET_SAMPLE_FILE', str(LOG_DIR / 'gift_packet_samples.jsonl'))
 GIFT_PACKET_SAMPLE_MAX_BYTES = int(os.getenv('GIFT_PACKET_SAMPLE_MAX_BYTES', str(2 * 1024 * 1024)))
 GIFT_PACKET_SAMPLE_PER_KEY_LIMIT = int(os.getenv('GIFT_PACKET_SAMPLE_PER_KEY_LIMIT', '5'))
 
@@ -111,7 +145,7 @@ def _resolve_secret_key() -> str:
     if configured and configured not in placeholders:
         return configured
 
-    key_path = BASE_DIR / 'data' / '.secret_key'
+    key_path = DATA_DIR / '.secret_key'
     key_path.parent.mkdir(parents=True, exist_ok=True)
     try:
         descriptor = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -200,7 +234,7 @@ if 'pytest' not in sys.modules:
 # 日志配置
 LOG_LEVEL = os.getenv('LOG_LEVEL', 'INFO')
 LOG_FORMAT = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-LOG_FILE = str(BASE_DIR / 'logs' / 'app.log')
+LOG_FILE = str(LOG_DIR / 'app.log')
 LOG_ROTATION = os.getenv('LOG_ROTATION', '10 MB')
 LOG_RETENTION = os.getenv('LOG_RETENTION', '14 days')
 LOG_COMPRESSION = os.getenv('LOG_COMPRESSION', 'zip')
@@ -218,7 +252,7 @@ COOKIE_HEALTH_GIFT_SILENCE = int(os.getenv('COOKIE_HEALTH_GIFT_SILENCE', '1800')
 COOKIE_HEALTH_CHAT_ACTIVE = int(os.getenv('COOKIE_HEALTH_CHAT_ACTIVE', '600'))  # 被动信号: 多久内有弹幕算活跃(秒)
 
 # 多 Cookie 池与轮询配置
-COOKIE_POOL_FILE = os.getenv('COOKIE_POOL_FILE', str(BASE_DIR / 'data' / 'cookie_pool.json'))
+COOKIE_POOL_FILE = os.getenv('COOKIE_POOL_FILE', str(DATA_DIR / 'cookie_pool.json'))
 COOKIE_POOL_STRATEGY = os.getenv('COOKIE_POOL_STRATEGY', 'round_robin')  # round_robin / least_loaded / failover
 COOKIE_POOL_AUTO_FAILOVER = _get_bool_env('COOKIE_POOL_AUTO_FAILOVER', True)
 COOKIE_POOL_COOLDOWN_SECONDS = int(os.getenv('COOKIE_POOL_COOLDOWN_SECONDS', '300'))
@@ -229,7 +263,8 @@ WS_HOST = "https://www.douyin.com/"
 WS_LIVE_URL = "https://live.douyin.com/"
 
 # 抖音登录 Cookie
-# 2026-05 起，游客身份可能收不到礼物推送；如需礼物消息，请配置已登录 live.douyin.com 后取得的完整 Cookie。
+# 可选。未配置时采集器使用游客 ttwid，实测可正常采集弹幕与礼物数据；
+# 登录 Cookie 主要用于多房间分摊负载与提升连接稳定性。
 DOUYIN_COOKIE = os.getenv('DOUYIN_COOKIE', '').strip()
 if 'pytest' not in sys.modules:
     # python-dotenv 即使使用单引号也展开 ${...}，Cookie 必须按字面值解析。
@@ -238,8 +273,8 @@ if 'pytest' not in sys.modules:
         DOUYIN_COOKIE = persisted_cookie.strip()
 
 # 确保必要的目录存在
-os.makedirs(BASE_DIR / 'data', exist_ok=True)
-os.makedirs(BASE_DIR / 'logs', exist_ok=True)
+os.makedirs(DATA_DIR, exist_ok=True)
+os.makedirs(LOG_DIR, exist_ok=True)
 
 
 def get_proxy_config():
