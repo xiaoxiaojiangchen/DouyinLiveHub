@@ -320,9 +320,6 @@ uv run pytest --collect-only -q tests/
 3. 文案修正：实测**未配置登录 Cookie 时（游客 `ttwid`）可正常采集弹幕与礼物**，据此更新 README、`.env.example`、`config.py`、`static/js/index.js`、`templates/index.html`，并在 `docs/superpowers/` 两份历史文档加注记。
 4. `.gitignore` 忽略 `.workbuddy/`（本地会话记忆）与 `PROJECT.md`（本机部署状态记录）。
 
-> [!NOTE]
-> 本仓库仅作个人学习研究用途的二次开发记录，**不提供技术支持**，Issue 与 PR 请提交至上游仓库。
-
 <div align="center">
   <br />
   <sub>如果这个项目对你的学习或个人复盘有帮助，欢迎在右上角点一个 Star 支持。</sub>

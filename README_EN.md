@@ -320,9 +320,6 @@ Main differences from upstream `lln556/DouyinLiveHub`:
 3. Documentation fix: verified that **guest `ttwid` connections collect both danmaku and gifts without a login cookie**; updated README, `.env.example`, `config.py`, `static/js/index.js`, `templates/index.html`, and annotated two historical docs under `docs/superpowers/`.
 4. `.gitignore` now excludes `.workbuddy/` (local session memory) and `PROJECT.md` (local deployment notes).
 
-> [!NOTE]
-> This fork is kept as a personal study record and **is not maintained for support**. Please open issues and pull requests against the upstream repository.
-
 <div align="center">
   <br />
   <sub>If this repository helps your learning or personal workflow, consider leaving a Star on GitHub.</sub>
